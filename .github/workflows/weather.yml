@@ -1,0 +1,32 @@
+# キプフェル開拓村の雪（2026-12-15 オーナー「降る日を決めるロジック／理想は現実の天候とリンク／１札幌」）
+# 1 時間ごとに Open-Meteo（鍵なし）から札幌の「今の降雪」と「積雪の深さ」を読み、sapporo.json を作って GitHub Pages に置く。
+# ワールド（Udon の KipSnow）は https://<アカウント>.github.io/<リポジトリ>/sapporo.json を読む（*.github.io は VRChat の信頼された URL）。
+name: weather
+on:
+  schedule:
+    - cron: "7 * * * *"     # 毎時 7 分（GitHub の混む 0 分を避ける）
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch weather and write JSON
+        run: python3 make_weather.py site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
